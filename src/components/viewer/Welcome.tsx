@@ -8,14 +8,6 @@ const CONTACT = {
   linkedinUrl: 'https://www.linkedin.com/search/results/people/?keywords=Sumera%20Shaikh',
 }
 
-const KEY = 'moments.welcome.seen'
-const seen = () => {
-  try {
-    return sessionStorage.getItem(KEY) === '1'
-  } catch {
-    return false
-  }
-}
 
 const TINTS = ['#e8825a', '#7a4a6e', '#3d6d86', '#c4574a', '#eaa66b', '#5c7a4a', '#574a6b', '#9fc0c2']
 // a wall of squares that fills in, hinting at what the gallery becomes
@@ -26,7 +18,7 @@ const CELLS = Array.from({ length: 84 }, (_, i) => ({
 
 /** Shown once per visit, on top of the gallery while it loads in the background. */
 export default function Welcome() {
-  const [phase, setPhase] = useState<'open' | 'leaving' | 'gone'>(seen() ? 'gone' : 'open')
+  const [phase, setPhase] = useState<'open' | 'leaving' | 'gone'>('open')
   const button = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -36,11 +28,6 @@ export default function Welcome() {
   if (phase === 'gone') return null
 
   const enter = () => {
-    try {
-      sessionStorage.setItem(KEY, '1')
-    } catch {
-      /* private mode: the welcome simply shows again next visit */
-    }
     setPhase('leaving')
     setTimeout(() => setPhase('gone'), 700)
   }
