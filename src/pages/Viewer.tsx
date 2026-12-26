@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import Scene from '../components/3d/Scene'
+import AdminLink from '../components/viewer/AdminLink'
 import Caption from '../components/viewer/Caption'
 import Fallback from '../components/viewer/Fallback'
 import LoadingScreen from '../components/viewer/LoadingScreen'
@@ -47,6 +48,7 @@ function Universe({ photos, onFail }: { photos: Photo[]; onFail: () => void }) {
         onClose={close}
         onStep={step}
       />
+      <AdminLink hidden={focus !== null} />
       <LoadingScreen progress={loaded / photos.length} />
     </main>
   )
