@@ -1,0 +1,103 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'DM Sans', system-ui, sans-serif;
+  --color-paper: #ece8e1;
+  --color-ash: #8d8a85;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #000;
+  color: var(--color-paper);
+}
+
+body {
+  position: fixed;
+  inset: 0;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.stage,
+.stage canvas {
+  touch-action: none;
+}
+
+.ui-button {
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  color: var(--color-paper);
+  opacity: 0.7;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.ui-button:active {
+  opacity: 1;
+  transform: scale(0.9);
+}
+.ui-button:focus-visible {
+  outline: 1px solid var(--color-paper);
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.rise {
+  animation: rise 0.7s 0.25s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise { animation: none; }
+}
+
+/* upload + admin */
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+  font-size: 16px; /* stops iOS zooming on focus */
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  background: #0d0d0d;
+  color: var(--color-paper);
+  padding: 12px;
+}
+
+.btn {
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  padding: 0 18px;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-primary {
+  background: var(--color-paper);
+  border-color: var(--color-paper);
+  color: #000;
+  font-weight: 700;
+}
+.btn-danger {
+  border-color: #e0675c;
+  color: #ff8a7e;
+}
+.btn:disabled {
+  opacity: 0.35;
+}
