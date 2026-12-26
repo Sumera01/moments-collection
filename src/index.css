@@ -101,3 +101,16 @@ textarea {
 .btn:disabled {
   opacity: 0.35;
 }
+
+/* welcome screen */
+@keyframes cell-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 0.4; transform: none; }
+}
+.welcome-cell {
+  opacity: 0.4;
+  animation: cell-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-cell { animation: none; }
+}

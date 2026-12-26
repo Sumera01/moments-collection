@@ -11,6 +11,7 @@ import { usePhotoFocus } from '../hooks/usePhotoFocus'
 import { makeField } from '../lib/lens'
 import { createRig, recentre, type Rig } from '../lib/rig'
 import type { Photo } from '../lib/types'
+import Welcome from '../components/viewer/Welcome'
 
 const hasWebGL = () => {
   try {
@@ -67,7 +68,7 @@ function Notice({ text, action, onAction }: { text: string; action?: string; onA
   )
 }
 
-export default function Viewer() {
+function Gallery() {
   const data = usePhotoData()
   const [webgl, setWebgl] = useState(hasWebGL)
 
@@ -75,4 +76,13 @@ export default function Viewer() {
   if (data.status === 'error') return <Notice text="The memories could not be loaded." action="Try again" onAction={data.retry} />
   if (!data.photos.length) return <Notice text="No memories have been published yet." />
   return webgl ? <Universe photos={data.photos} onFail={() => setWebgl(false)} /> : <Fallback photos={data.photos} />
+}
+
+export default function Viewer() {
+  return (
+    <>
+      <Gallery />
+      <Welcome />
+    </>
+  )
 }
