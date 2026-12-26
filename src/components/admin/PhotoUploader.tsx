@@ -1,14 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import { ACCEPTED, inspect } from '../../lib/images'
+import { ACCEPTED, prepareSquare, readSource, type Crop } from '../../lib/images'
 import { findDuplicate, listPhotos, uploadPhoto } from '../../lib/photos'
 import type { PhotoRow } from '../../lib/types'
+import Cropper from './Cropper'
 import PageShell from './PageShell'
 
 type State = 'checking' | 'invalid' | 'ready' | 'queued' | 'uploading' | 'done' | 'error'
 
 interface Item {
   id: string
+  /** what the camera roll gave us */
+  source: File
+  /** the square that gets uploaded */
   file: File
+  crop: Crop | null
+  note: string
   preview: string
   caption: string
   state: State
@@ -32,6 +38,7 @@ const uuid = () =>
 export default function PhotoUploader() {
   const [items, setItems] = useState<Item[]>([])
   const [busy, setBusy] = useState(false)
+  const [cropping, setCropping] = useState<string | null>(null)
   const itemsRef = useRef(items)
   itemsRef.current = items
   const checks = useRef(Promise.resolve())
@@ -51,7 +58,7 @@ export default function PhotoUploader() {
 
   const add = (files: File[]) => {
     const fresh: Item[] = files.map((file) => ({
-      id: uuid(), file, preview: URL.createObjectURL(file), caption: '', state: 'checking',
+      id: uuid(), source: file, file, crop: null, note: '', preview: URL.createObjectURL(file), caption: '', state: 'checking',
       progress: 0, message: '', duplicate: '', target: 'draft', contentHash: null, perceptualHash: null,
     }))
     setItems((list) => [...list, ...fresh])
@@ -65,12 +72,20 @@ export default function PhotoUploader() {
         /* duplicate check is advisory; upload still validates everything else */
       }
       for (const item of fresh) {
-        const result = await inspect(item.file)
+        const result = await readSource(item.source)
         if (result.error) {
           patch(item.id, { state: 'invalid', message: result.error })
           continue
         }
-        const found = findDuplicate(existing, result.contentHash, result.perceptualHash)
+        let prepared
+        try {
+          prepared = await prepareSquare(item.source, null)
+        } catch (e) {
+          patch(item.id, { state: 'invalid', message: (e as Error).message })
+          continue
+        }
+        URL.revokeObjectURL(item.preview)
+        const found = findDuplicate(existing, result.contentHash, prepared.perceptualHash)
         const twin = result.contentHash && seen.current.some((s) => s.contentHash === result.contentHash)
         const duplicate = twin
           ? 'Same file is selected twice.'
@@ -78,7 +93,7 @@ export default function PhotoUploader() {
             ? `${found.exact ? 'Already uploaded' : 'Looks like'}: “${found.row.caption || 'untitled'}”`
             : ''
         if (result.contentHash) seen.current.push({ contentHash: result.contentHash, id: item.id })
-        patch(item.id, { state: 'ready', duplicate, contentHash: result.contentHash, perceptualHash: result.perceptualHash })
+        patch(item.id, { state: 'ready', duplicate, contentHash: result.contentHash, perceptualHash: prepared.perceptualHash, file: prepared.file, note: prepared.note, preview: URL.createObjectURL(prepared.file) })
       }
     })
   }
@@ -110,6 +125,19 @@ export default function PhotoUploader() {
     setBusy(false)
   }
 
+  const applyCrop = async (item: Item, crop: Crop) => {
+    setCropping(null)
+    patch(item.id, { state: 'checking', message: '' })
+    try {
+      const prepared = await prepareSquare(item.source, crop)
+      URL.revokeObjectURL(item.preview)
+      patch(item.id, { state: 'ready', crop, file: prepared.file, note: prepared.note, perceptualHash: prepared.perceptualHash, preview: URL.createObjectURL(prepared.file) })
+    } catch (e) {
+      patch(item.id, { state: 'error', message: (e as Error).message })
+    }
+  }
+  const cropItem = items.find((it) => it.id === cropping)
+
   const ready = items.filter((it) => it.state === 'ready').map((it) => it.id)
   const failed = items.filter((it) => it.state === 'error').map((it) => it.id)
   const done = items.filter((it) => it.state === 'done').length
@@ -138,7 +166,7 @@ export default function PhotoUploader() {
     >
       <label className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-dashed border-white/30 p-4 text-center">
         <span className="font-bold">Choose photos</span>
-        <span className="text-sm text-ash">Square JPEG, PNG or WebP, 1080 px or larger, up to 10 MB</span>
+        <span className="text-sm text-ash">JPEG, PNG or WebP. Any shape: each photo is cropped to a square, and you can adjust it.</span>
         <input
           type="file"
           accept={ACCEPTED.join(',')}
@@ -173,9 +201,13 @@ export default function PhotoUploader() {
                 {it.state === 'uploading' && `${Math.round(it.progress * 100)}%`}
                 {it.state === 'done' && (it.target === 'published' ? 'Published' : 'Saved as draft')}
                 {(it.state === 'invalid' || it.state === 'error') && <span className="text-[#ff8a7e]">{it.message}</span>}
+                {it.state === 'ready' && it.note && <span className="block text-[#e8c56b]">{it.note}</span>}
                 {it.state === 'ready' && it.duplicate && <span className="text-[#e8c56b]">Possible duplicate. {it.duplicate}</span>}
               </p>
               <div className="flex gap-2">
+                {(it.state === 'ready' || it.state === 'error') && !busy && (
+                  <button className="btn" onClick={() => setCropping(it.id)}>Adjust crop</button>
+                )}
                 {it.state === 'error' && <button className="btn" disabled={busy} onClick={() => run([it.id])}>Retry</button>}
                 {(it.state === 'ready' || it.state === 'invalid' || it.state === 'error') && !busy && (
                   <button className="btn" onClick={() => remove(it)}>Remove</button>
@@ -185,6 +217,7 @@ export default function PhotoUploader() {
           </li>
         ))}
       </ul>
+      {cropItem && <Cropper file={cropItem.source} initial={cropItem.crop} onCancel={() => setCropping(null)} onDone={(c) => applyCrop(cropItem, c)} />}
     </PageShell>
   )
 }

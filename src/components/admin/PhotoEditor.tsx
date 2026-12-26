@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ACCEPTED, inspect } from '../../lib/images'
+import { ACCEPTED, prepareSquare, readSource, type Crop } from '../../lib/images'
+import Cropper from './Cropper'
 import { replacePhoto, updateCaption } from '../../lib/photos'
 import type { PhotoRow } from '../../lib/types'
 
@@ -22,6 +23,7 @@ export default function PhotoEditor({ row, image, position, total, canMove, onMo
   const [caption, setCaption] = useState(row.caption)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
+  const [picked, setPicked] = useState<File | null>(null)
 
   const act = async (label: string, job: () => Promise<void>) => {
     setBusy(label)
@@ -34,11 +36,18 @@ export default function PhotoEditor({ row, image, position, total, canMove, onMo
     setBusy('')
   }
 
-  const replace = (file: File) =>
+  const choose = async (file: File) => {
+    const check = await readSource(file)
+    if (check.error) setError(check.error)
+    else setPicked(file)
+  }
+
+  const replace = (file: File, crop: Crop) =>
     act('Replacing…', async () => {
-      const check = await inspect(file)
+      const check = await readSource(file)
       if (check.error) throw new Error(check.error)
-      await replacePhoto(row, file, check.contentHash, check.perceptualHash, (f) => setBusy(`Replacing… ${Math.round(f * 100)}%`))
+      const prepared = await prepareSquare(file, crop)
+      await replacePhoto(row, prepared.file, check.contentHash, prepared.perceptualHash, (f) => setBusy(`Replacing… ${Math.round(f * 100)}%`))
       await onDone()
     })
 
@@ -70,7 +79,7 @@ export default function PhotoEditor({ row, image, position, total, canMove, onMo
           )}
           <label className={`btn cursor-pointer ${busy ? 'pointer-events-none opacity-35' : ''}`}>
             Replace photo
-            <input type="file" accept={ACCEPTED.join(',')} className="sr-only" onChange={(e) => e.target.files?.[0] && replace(e.target.files[0])} />
+            <input type="file" accept={ACCEPTED.join(',')} className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void choose(f) }} />
           </label>
         </div>
 
@@ -87,6 +96,7 @@ export default function PhotoEditor({ row, image, position, total, canMove, onMo
         <p aria-live="polite" className="m-0 min-h-5 text-sm">{error ? <span className="text-[#ff8a7e]">{error}</span> : busy}</p>
         <button className="btn btn-danger" disabled={!!busy} onClick={onDelete}>Delete photo</button>
       </div>
+      {picked && <Cropper file={picked} initial={null} onCancel={() => setPicked(null)} onDone={(c) => { const f = picked; setPicked(null); void replace(f, c) }} />}
     </div>
   )
 }
