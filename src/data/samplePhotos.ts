@@ -8,11 +8,11 @@ const files = import.meta.glob<string>('../assets/samples/*.webp', {
 })
 
 const captions = [
-  ['The sea kept our secret', 'Last light, your shoulder', 'We missed the bus on purpose', 'Salt in your hair', 'Low tide, long talk', 'Neither of us wanted to leave'],
-  ['Above the noise', 'The long way up', 'You said five more minutes', 'Blue hour in the hills', 'Where the signal ended', 'Cold hands, warm flask'],
-  ['City lights, no plan', 'Dancing outside the café', 'The night we got lost', 'Rain, then every colour', 'Your laugh over traffic', 'One umbrella between us'],
-  ['Sunday, nowhere to be', 'Morning on the wall', 'The first flat', 'Burnt toast, good day', 'Quiet, together', 'Home before it was home'],
-  ['We counted until we lost count', 'Lantern for two', 'A wish we kept', 'Under all of that', 'Still awake at three', 'The one we call ours'],
+  ['Morning light', 'Quiet street', 'Golden hour', 'By the water', 'Evening walk', 'Open window'],
+  ['Hilltop view', 'Long road', 'Blue hour', 'Cloudy day', 'Fresh air', 'Winter coffee'],
+  ['City lights', 'Rainy night', 'Busy corner', 'Late train', 'Neon glow', 'Street market'],
+  ['Slow Sunday', 'Soft shadows', 'Warm room', 'Fresh bread', 'Still life', 'Afternoon sun'],
+  ['Clear night', 'Starry sky', 'Campfire', 'Last light', 'Far horizon', 'Calm evening'],
 ]
 
 export function getSamplePhotos(count: number): Photo[] {
